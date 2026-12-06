@@ -2,7 +2,7 @@ name: Packaging validation
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
     inputs:
       candidate:
@@ -45,11 +45,11 @@ jobs:
       - name: Create isolated build worker
         run: docker buildx create --use --driver docker-container
       - id: build_local
-        if: github.event_name != 'workflow_dispatch' || inputs.candidate != true || github.ref != 'refs/heads/master'
+        if: github.event_name != 'workflow_dispatch' || inputs.candidate != true || github.ref != 'refs/heads/main'
         run: make build
       - name: Build and load candidate for testing
         id: build_candidate
-        if: github.event_name == 'workflow_dispatch' && inputs.candidate && github.ref == 'refs/heads/master'
+        if: github.event_name == 'workflow_dispatch' && inputs.candidate && github.ref == 'refs/heads/main'
         run: |
           sudo apt-get update
           sudo apt-get install -y skopeo
@@ -78,7 +78,7 @@ jobs:
             ${{ runner.temp }}/candidate/syspass.tar.sha256
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: github.event_name == 'workflow_dispatch' && inputs.candidate && github.ref == 'refs/heads/master'
+        if: github.event_name == 'workflow_dispatch' && inputs.candidate && github.ref == 'refs/heads/main'
         with:
           name: syspass-linux-${{ matrix.arch }}
           path: |

@@ -6,7 +6,7 @@
     "distribution": {
       "repository": "nuxsmin/docker-syspass",
       "branch": "feat/syspass_4",
-      "default_branch": "master",
+      "default_branch": "main",
       "baseline_revision": "37be07260ed0f1df4050ef512c37bd66416b06e0"
     },
     "upstream": {

@@ -4,7 +4,7 @@
 
 | Check | Command or evidence | Result |
 | --- | --- | --- |
-| Distribution baseline | `git status --short --branch`, `git rev-parse HEAD`, GitHub repository page | Feature checkout at 37be072 and remote default `master`. |
+| Distribution baseline | `git status --short --branch`, `git rev-parse HEAD`, `git ls-remote --symref origin HEAD` | Initial feature checkout at 37be072. The remote default is now `main`. |
 | Upstream | `git ls-remote --exit-code https://github.com/nuxsmin/sysPass.git refs/heads/main`, version provider and both lockfiles | Confirmed main at 4b9d6776e02498b809e299becaa5cae4983fdfb5 and 4.0.0 build 26120201. |
 | Review rebuild | `UPSTREAM_REPO=../sysPass SYSPASS_IMAGE=syspass-local:verify-review ./scripts/build.sh --platform linux/amd64 --no-cache-filter production` | Native amd64 build passed with Debian Trixie, Apache and PHP 8.4.28. Composer platform requirements and the extension inventory passed. |
 | Static validation | `make lint`, `git diff --check`, Ruby Psych YAML parse, ShellCheck 0.11.0, Hadolint 2.14.0 and actionlint 1.7.7 containers | Passed. GitHub-hosted workflow execution remains unverified. |
@@ -54,7 +54,7 @@ The initial browser attempts stopped at the production local-login challenge bec
 | Runtime boundaries | Native smoke confirmed UID 33, app code cannot be written, required entry points serve, private paths are denied and Composer, Node and the mount executable are absent from runtime. Dedicated mount permissions and data recovery passed. |
 | Network and secrets | Database port stays unpublished. MariaDB receives secret files, scopes root to localhost and creates an application account. Restrict HTTP to a trusted proxy and verify TLS, forwarding headers and secure cookies before production use. |
 | Sensitive state | Config and database are a matched recovery set. Synthetic encrypted accounts, vaults and attachment bytes survived isolated restore. New TOTP enrollment and recovery-code sign-in passed after restore. Recovery of a factor enrolled before backup remains unverified. |
-| CI and release | PR jobs have read-only GitHub permissions and no registry credentials. Actions use commit SHAs. Candidate export is manually dispatched on `master` and has no publishing step. |
+| CI and release | PR jobs have read-only GitHub permissions and no registry credentials. Actions use commit SHAs. Candidate export is manually dispatched on `main` and has no publishing step. |
 | Vulnerabilities | CI's HIGH/CRITICAL gate remains active. No exceptions were accepted. The critical libxml2 finding remains open. CI independently gates locked Composer dependencies and retains sanitized Trivy results with candidate identity. Upstream tracks the Symfony YAML and PHPMailer updates. [sysPass #2181](https://github.com/nuxsmin/sysPass/issues/2181) · [sysPass #2182](https://github.com/nuxsmin/sysPass/issues/2182) |
 | Signing | Signing and verification by published digest remain untested. No registry or Git release was created. |
 
