@@ -1,0 +1,54 @@
+name: Packaging validation
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+    inputs:
+      candidate:
+        type: boolean
+        default: false
+    outputs:
+      amd64-artifact-id:
+        value: ${{ jobs.amd64.outputs.artifact-id }}
+      arm64-artifact-id:
+        value: ${{ jobs.arm64.outputs.artifact-id }}
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Export a scanned OCI candidate with attestations
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck yamllint
+          yamllint -d '{extends: default, rules: {document-start: disable, line-length: disable, truthy: disable}}' compose*.yaml tests/compose.caddy.yaml .github/workflows/*.yaml
+          docker run --rm -i hadolint/hadolint:v2.14.0 hadolint --ignore DL3008 - < Dockerfile
+          make lint
+
+  amd64:
+    needs: static
+    uses: ./.github/workflows/package.yaml
+    with:
+      candidate: ${{ inputs.candidate == true }}
+      arch: amd64
+      runner: ubuntu-24.04
+
+  arm64:
+    needs: static
+    uses: ./.github/workflows/package.yaml
+    with:
+      candidate: ${{ inputs.candidate == true }}
+      arch: arm64
+      runner: ubuntu-24.04-arm

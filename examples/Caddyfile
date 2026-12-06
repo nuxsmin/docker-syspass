@@ -1,0 +1,11 @@
+# Replace with the DNS name you control. Run Caddy on the Docker host.
+# Set SYSPASS_HTTPS_ONLY=1 and keep the Apache backend bound to loopback.
+syspass.example.com {
+    reverse_proxy 127.0.0.1:8080 {
+        # The selected sysPass request adapter recognizes these legacy names.
+        header_up -Http-Forwarded
+        header_up Http-Forwarded-Host {http.request.hostport}
+        header_up Http-Forwarded-Proto https
+        header_up Http-Forwarded-For {http.request.remote.host}
+    }
+}

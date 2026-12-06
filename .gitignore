@@ -1,4 +1,5 @@
-docker-compose-*.yml
-/.project
-/build/*
-!/build/build-vendor.sh
+/.idea/
+/.env
+/secrets/
+/backups/
+/artifacts/

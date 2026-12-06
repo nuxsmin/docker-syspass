@@ -1,0 +1,79 @@
+name: Native packaging checks
+on:
+  workflow_call:
+    inputs:
+      candidate:
+        type: boolean
+        default: false
+      arch:
+        type: string
+        required: true
+      runner:
+        type: string
+        required: true
+    outputs:
+      artifact-id:
+        value: ${{ jobs.package.outputs.artifact-id }}
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ${{ inputs.runner }}
+    outputs:
+      artifact-id: ${{ steps.upload_candidate.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Create isolated build worker
+        run: docker buildx create --use --driver docker-container
+      - id: build_local
+        if: ${{ !inputs.candidate || github.ref != 'refs/heads/main' }}
+        run: make build
+      - name: Build and load candidate for testing
+        id: build_candidate
+        if: inputs.candidate && github.ref == 'refs/heads/main'
+        env:
+          ARCH: ${{ inputs.arch }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+          mkdir -p "$RUNNER_TEMP/candidate"
+          archive="$RUNNER_TEMP/candidate/syspass.tar"
+          OCI_OUTPUT="$archive" ./scripts/build.sh --platform "linux/$ARCH"
+          skopeo inspect --raw "oci-archive:$archive" > "$RUNNER_TEMP/candidate/image-index.json"
+          skopeo copy --override-os linux --override-arch "$ARCH" \
+            "oci-archive:$archive" docker-daemon:syspass-local:dev
+          (cd "$RUNNER_TEMP/candidate" && sha256sum syspass.tar > syspass.tar.sha256)
+      - run: make integration
+      - name: Scan runtime image
+        if: ${{ !cancelled() && (steps.build_local.outcome == 'success' || steps.build_candidate.outcome == 'success') }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/candidate"
+          ./scripts/scan-image.sh syspass-local:dev "$RUNNER_TEMP/candidate/image-scan.json"
+      - name: Audit locked production dependencies
+        if: ${{ !cancelled() }}
+        run: ./scripts/audit.sh
+      - name: Retain candidate scan evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() && steps.build_candidate.outcome == 'success' }}
+        with:
+          name: syspass-linux-${{ inputs.arch }}-scan-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/candidate/image-scan.json
+            ${{ runner.temp }}/candidate/image-index.json
+            ${{ runner.temp }}/candidate/syspass.tar.sha256
+          if-no-files-found: error
+      - id: upload_candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: inputs.candidate && github.ref == 'refs/heads/main'
+        with:
+          name: syspass-linux-${{ inputs.arch }}-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/candidate/syspass.tar
+            ${{ runner.temp }}/candidate/syspass.tar.sha256
+            ${{ runner.temp }}/candidate/image-scan.json
+            ${{ runner.temp }}/candidate/image-index.json
+          if-no-files-found: error

@@ -1,0 +1,139 @@
+name: Publish to Docker Hub
+on:
+  workflow_dispatch:
+    inputs:
+      packaging_revision:
+        description: Packaging revision for a verified upstream stable tag (empty for a development snapshot)
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-docker-hub
+  queue: max
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Determine image tag
+        id: tag
+        env:
+          PACKAGING_REVISION: ${{ inputs.packaging_revision }}
+        shell: bash
+        run: |
+          source upstream.env
+          if [[ -z "$PACKAGING_REVISION" ]]; then
+            tag="main-${UPSTREAM_REVISION:0:12}-${GITHUB_SHA:0:12}"
+          else
+            if [[ ! "$PACKAGING_REVISION" =~ ^[1-9][0-9]*$ ]]; then
+              echo 'Enter a positive packaging revision.' >&2
+              exit 1
+            fi
+            tag="$APPLICATION_VERSION-r$PACKAGING_REVISION"
+            if (( ${#tag} > 128 )); then
+              echo 'The resulting image tag exceeds 128 characters.' >&2
+              exit 1
+            fi
+            ref="refs/tags/$APPLICATION_VERSION"
+            upstream=$(git ls-remote --exit-code https://github.com/nuxsmin/sysPass.git "$ref" "$ref^{}")
+            commit=$(awk -v ref="$ref" '$2 == ref {tag=$1} $2 == ref "^{}" {peeled=$1}
+              END { print (peeled ? peeled : tag) }' <<< "$upstream")
+            if [[ "$commit" != "$UPSTREAM_REVISION" ]]; then
+              echo "Upstream tag $APPLICATION_VERSION does not resolve to the pinned revision." >&2
+              exit 1
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Planned image: docker.io/syspass/syspass:$tag" >> "$GITHUB_STEP_SUMMARY"
+
+  validate:
+    needs: release
+    uses: ./.github/workflows/validate.yaml
+    with:
+      candidate: true
+
+  publish:
+    needs: [release, validate]
+    runs-on: ubuntu-24.04
+    environment: docker-hub
+    permissions:
+      actions: read
+      contents: read
+    env:
+      IMAGE: docker.io/syspass/syspass
+      TAG: ${{ needs.release.outputs.tag }}
+      AMD64_ARTIFACT_ID: ${{ needs.validate.outputs.amd64-artifact-id }}
+      ARM64_ARTIFACT_ID: ${{ needs.validate.outputs.arm64-artifact-id }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Require both validated artifact IDs
+        shell: bash
+        run: |
+          if [[ ! "$AMD64_ARTIFACT_ID" =~ ^[0-9]+$ || ! "$ARM64_ARTIFACT_ID" =~ ^[0-9]+$ ||
+                "$AMD64_ARTIFACT_ID" == "$ARM64_ARTIFACT_ID" ]]; then
+            echo 'Expected a distinct candidate artifact ID for each architecture.' >&2
+            exit 1
+          fi
+      - name: Download the validated amd64 candidate
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ env.AMD64_ARTIFACT_ID }}
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          path: ${{ runner.temp }}/release-artifacts/syspass-linux-amd64
+          merge-multiple: true
+      - name: Download the validated arm64 candidate
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ env.ARM64_ARTIFACT_ID }}
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          path: ${{ runner.temp }}/release-artifacts/syspass-linux-arm64
+          merge-multiple: true
+      - name: Assemble the tested OCI archives
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+          ./scripts/assemble-release.sh "$RUNNER_TEMP/release-artifacts" "$RUNNER_TEMP/release-oci"
+      - name: Publish the multi-platform index
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          PACKAGING_REVISION: ${{ inputs.packaging_revision }}
+        shell: bash
+        run: |
+          authfile="$RUNNER_TEMP/docker-hub-auth.json"
+          trap 'rm -f -- "$authfile"' EXIT
+          printf '%s' "$DOCKERHUB_TOKEN" | skopeo login --authfile "$authfile" \
+            --username "$DOCKERHUB_USERNAME" --password-stdin docker.io
+          digest=$(jq -er '.manifests[0].digest' "$RUNNER_TEMP/release-oci/index.json")
+          existing=false
+          if [[ -n "$PACKAGING_REVISION" ]]; then
+            skopeo list-tags --authfile "$authfile" "docker://$IMAGE" > "$RUNNER_TEMP/docker-hub-tags.json"
+            existing=$(jq -er --arg tag "$TAG" '.Tags | arrays | (index($tag) != null) | tostring' \
+              "$RUNNER_TEMP/docker-hub-tags.json")
+          fi
+          if [[ "$existing" == true ]]; then
+            skopeo inspect --raw --authfile "$authfile" "docker://$IMAGE:$TAG" > "$RUNNER_TEMP/existing-index.json"
+            if [[ "$(skopeo manifest-digest "$RUNNER_TEMP/existing-index.json")" != "$digest" ]]; then
+              echo "Stable tag $TAG already points to a different digest. Use a new packaging revision." >&2
+              exit 1
+            fi
+          else
+            skopeo copy --all --preserve-digests --retry-times 3 --authfile "$authfile" \
+              "oci:$RUNNER_TEMP/release-oci" "docker://$IMAGE:$TAG"
+          fi
+          skopeo inspect --raw --authfile "$authfile" "docker://$IMAGE:$TAG" > "$RUNNER_TEMP/published-index.json"
+          [[ "$(skopeo manifest-digest "$RUNNER_TEMP/published-index.json")" == "$digest" ]]
+          printf 'Verified `%s:%s` at `%s@%s`.\n\nCandidate artifact IDs: amd64 `%s`, arm64 `%s`.\n' \
+            "$IMAGE" "$TAG" "$IMAGE" "$digest" "$AMD64_ARTIFACT_ID" "$ARM64_ARTIFACT_ID" >> "$GITHUB_STEP_SUMMARY"

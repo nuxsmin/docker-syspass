@@ -1,0 +1,373 @@
+# JSON-form YAML 1.2
+{
+  "task": "docker-syspass-modernization",
+  "status": "partial",
+  "repositories": {
+    "distribution": {
+      "repository": "nuxsmin/docker-syspass",
+      "branch": "feat/syspass_4",
+      "default_branch": "main",
+      "baseline_revision": "37be07260ed0f1df4050ef512c37bd66416b06e0"
+    },
+    "upstream": {
+      "repository": "nuxsmin/sysPass",
+      "branch": "main",
+      "revision": "4b9d6776e02498b809e299becaa5cae4983fdfb5",
+      "tag": null,
+      "application_version": "4.0.0",
+      "build": 26120201,
+      "release_channel": "development_snapshot"
+    }
+  },
+  "architecture": {
+    "base_image": "php:8.4-apache-trixie@sha256:95c1a1dfaaffef4bcfee563838c50620457a3c00196c4bf5ddb66934d707fea2",
+    "php_version": "8.4",
+    "supported_php_versions": [
+      "8.4.28"
+    ],
+    "upstream_declared_php_versions": [
+      "8.3",
+      "8.4",
+      "8.5"
+    ],
+    "web_server": "Apache mod_php",
+    "database_image": "mariadb:11.4",
+    "verified_database_versions": [
+      "MariaDB 11.4.14"
+    ],
+    "build_strategy": "Pinned Git archive and locked multi-stage dependencies",
+    "runtime_user": "33:33",
+    "production_development_separation": "App development image remains upstream"
+  },
+  "platforms": {
+    "linux_amd64": {
+      "build": "passed",
+      "runtime": "passed",
+      "execution_type": "native",
+      "ci_target": "native"
+    },
+    "linux_arm64": {
+      "build": "passed",
+      "runtime": "passed",
+      "execution_type": "native",
+      "ci_target": "native"
+    }
+  },
+  "implementation": {
+    "production_image": "implemented",
+    "development_image": "not_applicable",
+    "compose": "implemented",
+    "entrypoint": "implemented",
+    "configuration": "implemented",
+    "secrets": "implemented",
+    "persistence": "implemented",
+    "health_checks": "implemented",
+    "backup_restore": "implemented",
+    "migration": "partial",
+    "build_tooling": "implemented",
+    "ci_cd": "implemented",
+    "release_policy": "implemented",
+    "upstream_synchronization": "implemented"
+  },
+  "documentation": {
+    "readme": "implemented",
+    "documentation_index": "implemented",
+    "deployment": "implemented",
+    "operations": "implemented",
+    "contributing": "implemented",
+    "security": "implemented",
+    "changelog": "implemented",
+    "agents": "implemented",
+    "context": "implemented",
+    "ai_cli": "not_applicable",
+    "agent_workflows": "implemented",
+    "architecture_decisions": "implemented",
+    "compatibility_matrix": "implemented",
+    "test_coverage_matrix": "implemented"
+  },
+  "verification": {
+    "dockerfile_lint": "passed",
+    "shell_lint": "passed",
+    "yaml_lint": "passed",
+    "compose_validation": "passed",
+    "production_build": "passed",
+    "development_build": "not_applicable",
+    "php_platform_requirements": "passed",
+    "fresh_installation": "passed",
+    "web_smoke": "passed",
+    "api_smoke": "passed",
+    "cli_smoke": "passed",
+    "persistence": "passed",
+    "container_recreation": "passed",
+    "legacy_migration": "not_run",
+    "application_upgrade": "not_run",
+    "backup_restore": "passed",
+    "negative_tests": "partial",
+    "security_tests": "partial",
+    "documentation_links": "passed",
+    "documentation_commands": "partial",
+    "git_diff_check": "passed",
+    "remote_ci": "failed",
+    "browser_sign_in_after_restore": "passed",
+    "browser_credential_view": "failed",
+    "oci_attestations": "not_run",
+    "supported_debian_updates": "checked",
+    "upstream_yaml_patch_availability": "blocked",
+    "caddy_tls_session_cookie": "passed",
+    "external_mariadb_installation": "passed",
+    "danish_faroese_locales": "passed",
+    "locked_composer_audit": "failed",
+    "authorized_api": "passed",
+    "totp_and_recovery_codes": "passed",
+    "totp_enrollment": "passed",
+    "totp_sign_in": "passed",
+    "recovery_code_sign_in": "passed",
+    "recovery_code_reuse_rejected": "passed",
+    "backup_restore_of_existing_factors": "not_run",
+    "github_hosted_run": {
+      "url": "https://github.com/nuxsmin/docker-syspass/actions/runs/47661910682",
+      "head_revision": "fa4d7d6613821c10dd22fbc606e8b0140466b30a",
+      "trigger": "pull_request",
+      "static": "passed",
+      "platform_results": {
+        "linux_amd64": {
+          "runner": "ubuntu-24.04",
+          "execution_type": "native",
+          "build": "passed",
+          "integration": "passed",
+          "trivy": "failed",
+          "high_or_critical": 62,
+          "secret_matches": 0,
+          "composer_audit": "failed",
+          "composer_advisories": 9
+        },
+        "linux_arm64": {
+          "runner": "ubuntu-24.04-arm",
+          "execution_type": "native",
+          "build": "passed",
+          "integration": "passed",
+          "trivy": "failed",
+          "high_or_critical": 62,
+          "secret_matches": 0,
+          "composer_audit": "failed",
+          "composer_advisories": 9
+        }
+      },
+      "candidate_export": "not_run",
+      "optional_browser_authentication": "not_run"
+    }
+  },
+  "security": {
+    "vulnerability_scan": "failed",
+    "sbom": "passed",
+    "provenance": "not_run",
+    "image_signing": "not_run",
+    "secret_exposure_check": "passed",
+    "runtime_hardening": "passed",
+    "unresolved_findings": [
+      "Trivy reports 1 critical and 61 high package findings on Debian Trixie. The release gate remains active.",
+      "Debian Trixie libxml2 lacks a fix for CVE-2026-6653 in the selected repositories. The CONFIG_IMPORT profile permission limits exposure through web import. Reachability of the vulnerable parser code is unverified.",
+      "Track the upstream Symfony YAML lockfile update at https://github.com/nuxsmin/sysPass/issues/2181.",
+      "Trivy continues to flag both curl CVEs on curl/libcurl 8.23.0; the vendor reports both fixed in 8.21.0. No suppression is applied.",
+      "Track the PHPMailer v6.12.0 update for eight public advisories at https://github.com/nuxsmin/sysPass/issues/2182."
+    ],
+    "image_id": "sha256:f0256976ed75438efe72776c1ec5f6a702f0f8504bfb6e742ebf4c414cbada21",
+    "findings_counts": {
+      "LOW": 218,
+      "HIGH": 61,
+      "MEDIUM": 134,
+      "UNKNOWN": 18,
+      "CRITICAL": 1
+    },
+    "baseline_gated_package_findings": 106,
+    "current_gated_package_findings": 62,
+    "gate_exit_code": 1,
+    "debian_libxml2_recheck": {
+      "date": "2026-12-06",
+      "architecture": "linux/amd64",
+      "status": "blocked",
+      "trixie_candidate": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
+      "trixie_security_candidate": "2.12.7+dfsg+really2.9.14-2.1+deb13u1",
+      "backports_libxml2_16": "2.15.4+dfsg-1~bpo13+1",
+      "php_cli_and_apache_required_soname": "libxml2.so.2",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-6653"
+    },
+    "locked_composer_audit": {
+      "exit_code": 1,
+      "phpmailer/phpmailer": {
+        "installed": "v6.12.0",
+        "vendor_fixed_release": "v7.4.0",
+        "tracking_issue": "https://github.com/nuxsmin/sysPass/issues/2182",
+        "advisory_ids": [
+          "PKSA-b33s-bn63-h4tb",
+          "PKSA-21th-zvqq-b2bv",
+          "PKSA-51px-gtvc-vk5w",
+          "PKSA-myn3-jcvj-22v7",
+          "PKSA-2r9k-94qj-6kdr",
+          "PKSA-6c61-wy13-fpmh",
+          "PKSA-bh9d-34gq-tsdz",
+          "PKSA-56fq-xq4n-gc7r"
+        ]
+      },
+      "symfony/yaml": {
+        "installed": "v7.4.22",
+        "fixed_7_4_release": "v7.4.23",
+        "advisory_ids": [
+          "PKSA-nktx-f1n1-b4yd"
+        ],
+        "tracking_issue": "https://github.com/nuxsmin/sysPass/issues/2181"
+      },
+      "abandoned_packages": [
+        "doctrine/annotations",
+        "doctrine/cache",
+        "doctrine/reflection"
+      ]
+    }
+  },
+  "compatibility": {
+    "legacy_deployments": "unverified",
+    "breaking_changes": [
+      "Compose filename and service identity; update scripts invoking docker-compose.yml or fixed container names.",
+      "HTTP on port 8080 with external TLS termination; USE_SSL and in-image TLS removed.",
+      "New named volumes and /opt/syspass mount paths; preserve and explicitly map existing data.",
+      "Legacy runtime Composer, UID, locale and development knobs removed.",
+      "MariaDB baseline changed; existing DB datadir needs an independently verified upgrade path.",
+      "The default Compose project is docker-syspass. Select the previous project explicitly to retain its volume namespace."
+    ],
+    "deprecated_features": [
+      "sysPass 3.2 and PHP 7 version-specific build definitions",
+      "Legacy Docker Hub tags remain historical"
+    ],
+    "migration_limitations": [
+      "No direct or intermediate application upgrade path demonstrated.",
+      "Verify rollback from matched application image, database and app state."
+    ]
+  },
+  "repository_changes": {
+    "added": [
+      ".dockerignore",
+      ".editorconfig",
+      ".env.example",
+      ".github/dependabot.yml",
+      ".github/pull_request_template.md",
+      ".github/workflows/upstream.yaml",
+      ".github/workflows/validate.yaml",
+      "AGENTS.md",
+      "CHANGELOG.md",
+      "CONTEXT.md",
+      "CONTRIBUTING.md",
+      "Dockerfile",
+      "SECURITY.md",
+      "compose.override.yaml",
+      "compose.yaml",
+      "docker/entrypoint.sh",
+      "docker/php.ini",
+      "docker/syspass.conf",
+      "docs/README.md",
+      "docs/adr/0001-apache-runtime-and-image-build.md",
+      "docs/adr/0002-deployment-state-and-migration.md",
+      "docs/adr/0003-release-identity-and-platforms.md",
+      "docs/adr/README.md",
+      "docs/agents/execution.md",
+      "docs/agents/release-management.md",
+      "docs/agents/verification.md",
+      "docs/compatibility.md",
+      "docs/coverage.yaml",
+      "docs/deployment.md",
+      "docs/image-scan.json",
+      "docs/modernization.yaml",
+      "docs/operations.md",
+      "docs/verification.md",
+      "examples/Caddyfile",
+      "scripts/audit.sh",
+      "scripts/build.sh",
+      "scripts/check-docs.py",
+      "scripts/extract-upstream.sh",
+      "scripts/lint.sh",
+      "scripts/scan-image.sh",
+      "scripts/state.sh",
+      "tests/api.cjs",
+      "tests/browser.cjs",
+      "tests/compose.caddy.yaml",
+      "tests/fixture.sh",
+      "tests/smoke.sh",
+      "tests/static.sh",
+      "tests/totp.cjs",
+      "upstream.env"
+    ],
+    "modified": [
+      ".gitignore",
+      "Makefile",
+      "README.md"
+    ],
+    "removed": [
+      "build/build-vendor.sh",
+      "common/build.sh",
+      "common/common_fn.sh",
+      "common/entrypoint.sh",
+      "common/syspass.conf",
+      "docker-compose.yml",
+      "sysPass-php7.3/Dockerfile",
+      "sysPass-php7.3/common_fn.sh",
+      "sysPass-php7.3/docker-compose.yml",
+      "sysPass-php7.3/entrypoint.sh",
+      "sysPass-php7.3/syspass.conf",
+      "sysPass-php7.3_dev/20-xdebug.ini",
+      "sysPass-php7.3_dev/Dockerfile",
+      "sysPass-php7.3_dev/common_fn.sh",
+      "sysPass-php7.3_dev/docker-compose.yml",
+      "sysPass-php7.3_dev/entrypoint.sh",
+      "sysPass-php7.3_dev/syspass.conf",
+      "sysPass-php7.4/Dockerfile",
+      "sysPass-php7.4/common_fn.sh",
+      "sysPass-php7.4/docker-compose.yml",
+      "sysPass-php7.4/entrypoint.sh",
+      "sysPass-php7.4/syspass.conf",
+      "sysPass-php7.4/xdebug.ini"
+    ]
+  },
+  "decisions": [
+    "Apache with a restricted source-root document tree; no alternate web stack.",
+    "PHP 8.4 chosen as a candidate within the upstream constraint; no runtime qualification claim.",
+    "Provision a private MariaDB schema account and use upstream Hosting Mode.",
+    "Preserve application development tooling upstream.",
+    "Use separate OCI candidates for each architecture and retain the established Docker Hub namespace as a publication option.",
+    "Pin the official Trixie PHP base index and remove unused mount executables. Retain the unchanged vulnerability gate and upstream dependency locks.",
+    "Keep Debian Trixie with Apache as the release candidate. Use official curl and libcurl Trixie backports and retain stable libxml2 because PHP requires its ABI.",
+    "Use an opt-in HTTPS-only Apache backend and preserve the public host and port at the trusted TLS proxy."
+  ],
+  "evidence": [
+    "docs/verification.md",
+    "docs/coverage.yaml",
+    "docs/compatibility.md",
+    "docs/image-scan.json"
+  ],
+  "blockers": [
+    "The Trixie image vulnerability gate failed on both hosted architectures with 62 HIGH or CRITICAL findings per image.",
+    "The locked production Composer audit failed on both hosted architectures with eight PHPMailer advisories and one Symfony YAML advisory.",
+    "Legacy migration and manual OCI candidate export remain unverified."
+  ],
+  "risks": [
+    "The PHP base is digest-pinned. Build-stage image tags and Debian package resolution are mutable.",
+    "Restore of factors enrolled before backup and legacy migrations remain unverified.",
+    "External MySQL, database TLS and production certificate provisioning remain unverified.",
+    "Exploratory browser credential-view failed. The pinned upstream CLI fixture successfully decrypted both restored accounts.",
+    "Debian Backports packages are supported on a best-effort basis."
+  ],
+  "required_human_approvals": [
+    "Isolated Docker build, integration and test-created volume cleanup authorized and exercised.",
+    "Local commits, feature branch pushes and draft PR creation and updates authorized. Obtain separate authorization for remote dispatch, production migration, overwrite restore, publication and tagging."
+  ],
+  "recommended_follow_up": [
+    "Track Debian fixes and obtain a reviewed upstream revision with patched Symfony YAML and PHPMailer. Repeat both security gates after repinning.",
+    "Verify restoration of an enrollment and recovery codes created before backup.",
+    "Rehearse legacy database and application transitions independently."
+  ],
+  "release": {
+    "ready": false,
+    "images_published": false,
+    "git_tags_created": false,
+    "commits_created": true,
+    "remote_changes_performed": true
+  }
+}

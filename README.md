@@ -1,41 +1,27 @@
-# About
+# sysPass Docker distribution
 
-**sysPass** is a powerful GPLv3 web password manager for business and personal use.
+This repository packages the [sysPass password manager](https://github.com/nuxsmin/sysPass) for Docker. The current candidate pins upstream `main` at revision `4b9d6776e02498b809e299becaa5cae4983fdfb5` (4.0.0 build 26120201) and targets PHP 8.4 on Debian Trixie with Apache and MariaDB 11.4. The upstream commit is a development snapshot. GitHub-hosted native amd64 and arm64 builds and recovery integration passed. The Trivy and Composer security gates block release. See the [verification report](docs/verification.md).
 
-See more at https://syspass.org
+## Start a local evaluation
 
-**No compilation stuff done**
+From the checkout, with Docker Engine, Buildx, Compose V2-compatible CLI, Git and OpenSSL:
 
-## 3.2 release
-
-These images are based on Debian 10 (Buster), Apache 2.4 webserver with PHP 7.[3-4] module and MariaDB 10.2
-
----
-
-### Production
-
-The best way to get it running is by installing through docker-compose. You will get a fully working sysPass environment with its database.
-
-```
-$ wget https://raw.githubusercontent.com/nuxsmin/docker-syspass/master/docker-compose.yml
-$ docker-compose -p syspass up -d
+```sh
+(
+  set -eu
+  umask 077
+  mkdir secrets
+  openssl rand -hex 32 > secrets/db-password
+  openssl rand -hex 32 > secrets/db-root-password
+) && make build && make up
 ```
 
-Please be aware that you will need to setup a database if you choose to build the sysPass-only container.
+Generate those files for a fresh deployment only. Open `http://127.0.0.1:8080` and select **Hosting Mode**. Use `db` as the database host and `syspass` as both the database and username. Enter the password in `secrets/db-password`. Choose independent administrator and master passwords and retain the master password securely.
 
-### Development
+The Compose project defaults to `docker-syspass`. If you override it, use the same project name for startup, maintenance, and backup.
 
-If you want to test/develop the current release, please deploy it from https://github.com/nuxsmin/docker-syspass/tree/master/sysPass-dev through docker-compose:
+Protect production traffic with TLS and restrict installer access to the operator. Plan credentials, backups and recovery before exposing the service. Existing 3.2 deployments require staged migration with backups and compatible database tooling. [Deployment](docs/deployment.md) · [Operations and migration](docs/operations.md)
 
-```
-$ wget https://raw.githubusercontent.com/nuxsmin/docker-syspass/master/sysPass-dev/docker-compose.yml
-$ docker-compose -p syspassdev up -d
-```
+The historical images are in Docker Hub under [syspass/syspass](https://hub.docker.com/r/syspass/syspass). Maintainers can publish a candidate that passes validation using the [manual release workflow](docs/agents/release-management.md#publish-to-docker-hub).
 
-or pull it:
-
-```
-$ docker run --name sysPass-app-devel syspass/syspass:3.2.x-dev
-```
-
-Please be aware that you will need to setup a database if you choose to build the sysPass-only container.
+[Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [GPL-3.0 license](LICENSE)
