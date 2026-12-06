@@ -1,6 +1,6 @@
 # sysPass Docker distribution
 
-This repository packages the [sysPass password manager](https://github.com/nuxsmin/sysPass) for Docker. The current candidate pins upstream `main` at revision `4b9d6776e02498b809e299becaa5cae4983fdfb5` (4.0.0 build 26120201) and targets PHP 8.4 on Debian Trixie with Apache and MariaDB 11.4. The upstream commit is a development snapshot. Native amd64 packaging and recovery tests passed with PHP 8.4.28 and MariaDB 11.4.14. Arm64 remains unverified. The image vulnerability gate blocks release. See the [verification report](docs/verification.md).
+This repository packages the [sysPass password manager](https://github.com/nuxsmin/sysPass) for Docker. The current candidate pins upstream `main` at revision `4b9d6776e02498b809e299becaa5cae4983fdfb5` (4.0.0 build 26120201) and targets PHP 8.4 on Debian Trixie with Apache and MariaDB 11.4. The upstream commit is a development snapshot. GitHub-hosted native amd64 and arm64 builds and recovery integration passed. The Trivy and Composer security gates block release. See the [verification report](docs/verification.md).
 
 ## Start a local evaluation
 

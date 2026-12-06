@@ -1,13 +1,13 @@
 # Modernization verification
 
-**Status: partial.** Native amd64 build, runtime and isolated recovery pass. The Trivy and Composer gates fail. Arm64, legacy migration and release CI still require evidence.
+**Status: partial.** GitHub-hosted static validation, native amd64 and arm64 builds, and isolated integration passed. Trivy and Composer blocked release on both architectures. Legacy migration and the manual release-candidate export still require evidence.
 
 | Check | Command or evidence | Result |
 | --- | --- | --- |
 | Distribution baseline | `git status --short --branch`, `git rev-parse HEAD`, `git ls-remote --symref origin HEAD` | Initial feature checkout at 37be072. The remote default is now `main`. |
 | Upstream | `git ls-remote --exit-code https://github.com/nuxsmin/sysPass.git refs/heads/main`, version provider and both lockfiles | Confirmed main at 4b9d6776e02498b809e299becaa5cae4983fdfb5 and 4.0.0 build 26120201. |
 | Review rebuild | `UPSTREAM_REPO=../sysPass SYSPASS_IMAGE=syspass-local:verify-review ./scripts/build.sh --platform linux/amd64 --no-cache-filter production` | Native amd64 build passed with Debian Trixie, Apache and PHP 8.4.28. Composer platform requirements and the extension inventory passed. |
-| Static validation | `make lint`, `git diff --check`, Ruby Psych YAML parse, ShellCheck 0.11.0, Hadolint 2.14.0 and actionlint 1.7.7 containers | Passed. GitHub-hosted workflow execution remains unverified. |
+| Static validation | `make lint`, `git diff --check`, Ruby Psych YAML parse, ShellCheck 0.11.0, Hadolint 2.14.0 and actionlint 1.7.7 containers | Passed locally. The GitHub-hosted static job also passed. |
 | Build | `UPSTREAM_REPO=../sysPass ./scripts/build.sh --platform linux/amd64` | Native amd64 build passed on Debian 13.8 (Trixie), with the production stage rebuilt using `--no-cache-filter production`. PHP 8.4.28 extension inventory and Composer requirement checks passed. Upstream asset build emitted Sass/CSS warnings and produced packaged assets. |
 | Startup and routing | `UPSTREAM_REPO=../sysPass make integration` | With Docker Engine 29.10.1 and Compose 5.8.1, the isolated deployment reached the installer, installed through CLI in Hosting Mode, served the login form and JavaScript assets, denied private paths and returned a JSON-RPC error for an invalid token. |
 | Unwritable config mount | Read-only isolated container with a mode 0555 config tmpfs | Entrypoint exited with the expected writable-directory error. Docker reported the configured `33:33` user and `SIGWINCH` stop signal. |
@@ -17,13 +17,24 @@
 | External MariaDB | Separate isolated database project and app-only `compose.yaml` on a shared test network | CLI Hosting Mode installation against MariaDB 11.4.14 succeeded and the login form loaded. External MySQL and TLS to the database remain unverified. |
 | OCI and attestations | `OCI_OUTPUT=... ./scripts/build.sh --platform linux/amd64` on a disposable Buildx worker | The earlier Bookworm candidate contained SLSA provenance v1 and SPDX predicate entries. OCI export and GitHub loading for the current Trixie image have not been retested. |
 | Authorization and cleanup | Docker execution with authorized sandbox escalation | The suites removed only their own Compose projects, networks and test-created volumes. Local image tags were retained for verification. No existing deployment was operated on. |
-| Platform | `docker buildx ls` | Native amd64. No arm64 worker or emulation was configured. |
+| Local platform | `docker buildx ls` | Native amd64. See the hosted run below for native arm64 coverage. |
 | Security scan and SBOM | `./scripts/scan-image.sh` (Trivy 0.66.0) on the rebuilt app image; separate CycloneDX export | Zero secret matches. The explicit HIGH/CRITICAL gate returned exit 1 with 62 package findings (1 critical and 61 high). CycloneDX 1.6 lists 191 components. See the [sanitized scan inventory](image-scan.json). |
 | Composer release gate | `UPSTREAM_REPO=../sysPass ./scripts/audit.sh` | Exit 1. Symfony YAML 7.4.22 and PHPMailer 6.12.0 account for nine advisories. Composer also reported three abandoned Doctrine packages. |
 
 The first build exposed Debian's interactive guard for disabling `mod_autoindex`. The updated build disables it explicitly. Live integration also showed that visiting the installer can create configuration and that the installed entry point can redirect. The suite now checks the fresh volume before opening the installer and verifies the actual installed login route. The build removes inherited development headers and the unused mount executables, and applies available Debian package updates. One Trixie attempt hit an internal GCC error in PHP intl compilation. A rebuild compiled the extension with the same compiler, and the final-stage cleanup was adjusted for packages present in Trixie.
 
 See the [completion report](modernization.yaml) for machine-readable status and repository changes.
+
+## GitHub-hosted PR validation
+
+The Packaging validation workflow ran for commit `fa4d7d6613821c10dd22fbc606e8b0140466b30a` on draft PR #66 against `main`. The static job passed. The workflow concluded **failure** because both security steps exited with code 1 on each platform. [Actions run 47661910682](https://github.com/nuxsmin/docker-syspass/actions/runs/47661910682)
+
+| Native runner | Image build | Isolated integration | Trivy | Locked Composer audit |
+| --- | --- | --- | --- | --- |
+| `ubuntu-24.04` (amd64) | Passed | Passed | 62 HIGH or CRITICAL findings, 0 secret matches | 9 advisories across 2 packages |
+| `ubuntu-24.04-arm` (arm64) | Passed | Passed | 62 HIGH or CRITICAL findings, 0 secret matches | 9 advisories across 2 packages |
+
+On both platforms `make integration` covered fresh CLI installation, restart, recreation, the pinned fixture's backup and restore checks, and the Caddy HTTPS probe. The optional Chromium authentication suite was run separately on local amd64. Manual candidate export is a separate workflow dispatch on `main`.
 
 ## Isolated authentication checks
 
@@ -83,22 +94,22 @@ The scanned image ID is `sha256:f0256976ed75438efe72776c1ec5f6a702f0f8504bfb6e74
 
 | Test | Capability | Status | Limitation |
 | --- | --- | --- | --- |
-| PKG-01 | Compose and entrypoint | passed | GitHub-hosted validation remains untested. |
-| PKG-02 | Production build | passed | Native amd64, PHP 8.4.28. Arm64 requires a worker. |
-| PKG-03 | Fresh install and CLI | passed | Native amd64 with MariaDB 11.4.14. Browser installer form observed; installation submitted via CLI. |
+| PKG-01 | Compose and entrypoint | passed | Local checks and the hosted static job passed. |
+| PKG-02 | Production build | passed | Hosted native amd64 and arm64 builds passed. |
+| PKG-03 | Fresh install and CLI | passed | Hosted amd64 and arm64 integration used CLI installation. The local amd64 run also observed the installer form. |
 | PKG-04 | Web, API and assets | passed | Invalid-token API request passed. Authorized API operations are tracked separately. |
 | PKG-05 | Runtime security | passed | Native amd64. Private paths, nonroot execution, read-only code and startup denial for unwritable config verified. |
-| PKG-06 | Restart and recreation | passed | Native amd64. Upstream fixture verifies encrypted accounts and attachment bytes after recreation. |
-| PKG-07 | Backup and restore | passed | Native amd64. Config, SQL import, ciphertext decryption and attachment bytes verified. |
+| PKG-06 | Restart and recreation | passed | Hosted native amd64 and arm64. The upstream fixture verifies encrypted accounts and attachment bytes after recreation. |
+| PKG-07 | Backup and restore | passed | Hosted native amd64 and arm64. Config, SQL import, ciphertext decryption and attachment bytes verified. |
 | PKG-08 | Functional recovery | passed | CLI fixture verified decryption and attachment bytes. Chromium sign-in was verified through Caddy. |
 | PKG-09 | Legacy upgrade | not_run | No supported direct or intermediate sequence verified |
 | PKG-10 | External database | passed | Isolated native amd64 MariaDB 11.4.14 in a separate project. External MySQL and database TLS remain unverified. |
-| PKG-11 | Image scan | failed | Scan executed; 1 critical, 61 high and 0 secret matches. No exceptions approved. |
-| PKG-12 | OCI launch candidate | not_run | CI and archive handling unverified |
+| PKG-11 | Image scan | failed | Hosted scans found 62 HIGH or CRITICAL findings and zero secret matches per image. The local inventory records the detailed severities. |
+| PKG-12 | OCI launch candidate | not_run | The PR workflow skipped manual candidate export. |
 | PKG-13 | OCI attestations | not_run | Attestations passed for Bookworm. Current Trixie OCI export has not been rerun. |
 | PKG-14 | Locale support | passed | The PHP runtime resolved `da.utf8` and `fo.utf8` and returned the expected translations from the packaged catalogs. |
 | PKG-15 | Caddy TLS and session cookies | passed | Isolated TLS, public port preservation and Chromium sign-in passed. Production certificate provisioning remains deployment-specific. |
 | PKG-16 | TOTP and recovery codes | passed | New enrollment, authenticator sign-in, recovery-code sign-in and rejection of the consumed code passed. Restoring an existing enrollment remains unverified. |
 | PKG-17 | Browser credential retrieval | failed | Earlier exploratory browser credential-view check failed. CLI fixture decryption and attachment checks passed. |
 | PKG-18 | Authorized JSON-RPC operations | passed | Two scoped account searches returned their expected synthetic records. The same token was denied account view. Requests traversed Caddy and Apache without browser cookies. |
-| PKG-19 | Locked production Composer audit | failed | Exit 1 with eight PHPMailer advisories and one Symfony YAML advisory. |
+| PKG-19 | Locked production Composer audit | failed | Both hosted jobs exited 1 with eight PHPMailer advisories and one Symfony YAML advisory. |

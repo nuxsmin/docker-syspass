@@ -12,7 +12,7 @@
     "architecture": "amd64",
     "status": "passed",
     "evidence": "docs/verification.md",
-    "known_limitation": "GitHub-hosted validation remains untested."
+    "known_limitation": "Local and hosted static checks passed. This case is independent of the runtime architecture matrix."
   },
   {
     "id": "PKG-02",
@@ -22,11 +22,11 @@
     "expected_result": "production PHP extensions, Composer checks and compiled assets",
     "implementation": "Dockerfile and scripts/build.sh",
     "command": "make build",
-    "environment": "isolated Docker",
-    "architecture": "amd64",
+    "environment": "isolated Docker and GitHub-hosted CI",
+    "architecture": "amd64, arm64",
     "status": "passed",
     "evidence": "docs/verification.md",
-    "known_limitation": "Native amd64, PHP 8.4.28 on Debian 13.8. Arm64 requires a worker."
+    "known_limitation": "Hosted native amd64 and arm64 builds passed. Local amd64 used PHP 8.4.28 on Debian 13.8."
   },
   {
     "id": "PKG-03",
@@ -36,11 +36,11 @@
     "expected_result": "installer view, CLI and persisted configuration",
     "implementation": "tests/smoke.sh",
     "command": "make smoke",
-    "environment": "isolated Docker",
-    "architecture": "amd64",
+    "environment": "isolated Docker and GitHub-hosted CI",
+    "architecture": "amd64, arm64",
     "status": "passed",
     "evidence": "docs/verification.md",
-    "known_limitation": "Native amd64 with MariaDB 11.4.14. Browser installer form observed; installation submitted via CLI."
+    "known_limitation": "Hosted native integration installed using the CLI. The local amd64 run also observed the installer form."
   },
   {
     "id": "PKG-04",
@@ -50,8 +50,8 @@
     "expected_result": "public entry and JSON-RPC response; expected assets",
     "implementation": "tests/smoke.sh",
     "command": "make smoke",
-    "environment": "isolated Docker",
-    "architecture": "amd64",
+    "environment": "isolated Docker and GitHub-hosted CI",
+    "architecture": "amd64, arm64",
     "status": "passed",
     "evidence": "docs/verification.md",
     "known_limitation": "Invalid-token API request passed. Authorized API operations are tracked separately."
@@ -78,11 +78,11 @@
     "expected_result": "config fingerprint and web access retained",
     "implementation": "tests/smoke.sh",
     "command": "make smoke",
-    "environment": "isolated Docker",
-    "architecture": "amd64",
+    "environment": "isolated Docker and GitHub-hosted CI",
+    "architecture": "amd64, arm64",
     "status": "passed",
     "evidence": "docs/verification.md",
-    "known_limitation": "Native amd64. Upstream fixture verifies encrypted accounts and attachment bytes after recreation."
+    "known_limitation": "Hosted native amd64 and arm64. The upstream fixture verifies encrypted accounts and attachment bytes after recreation."
   },
   {
     "id": "PKG-07",
@@ -92,11 +92,11 @@
     "expected_result": "SQL import succeeds and config matches",
     "implementation": "tests/smoke.sh and scripts/state.sh",
     "command": "make integration",
-    "environment": "isolated Docker",
-    "architecture": "amd64",
+    "environment": "isolated Docker and GitHub-hosted CI",
+    "architecture": "amd64, arm64",
     "status": "passed",
     "evidence": "docs/verification.md",
-    "known_limitation": "Native amd64. Config, SQL import, ciphertext decryption and attachment bytes verified."
+    "known_limitation": "Hosted native amd64 and arm64. Config, SQL import, ciphertext decryption and attachment bytes verified."
   },
   {
     "id": "PKG-08",
@@ -148,11 +148,11 @@
     "expected_result": "scan returns findings and enforces severity gate",
     "implementation": "scripts/scan-image.sh and .github/workflows/validate.yaml",
     "command": "./scripts/scan-image.sh syspass-local:verify-review artifacts/syspass-review-amd64-scan.json",
-    "environment": "isolated Docker",
-    "architecture": "amd64",
+    "environment": "isolated Docker and GitHub-hosted CI",
+    "architecture": "amd64, arm64",
     "status": "failed",
-    "evidence": "docs/image-scan.json",
-    "known_limitation": "Rebuilt candidate scan found 1 critical, 61 high and zero secret matches. No exceptions approved."
+    "evidence": "docs/verification.md",
+    "known_limitation": "Hosted scans found 62 HIGH or CRITICAL findings and zero secret matches per image. The local inventory records detailed severities."
   },
   {
     "id": "PKG-12",
@@ -166,7 +166,7 @@
     "architecture": "amd64, arm64",
     "status": "not_run",
     "evidence": "docs/verification.md",
-    "known_limitation": "CI and archive handling unverified"
+    "known_limitation": "The PR workflow skipped manual candidate export. Current archive handling remains unverified."
   },
   {
     "id": "PKG-13",
@@ -190,11 +190,11 @@
     "expected_result": "Danish and Faroese messages match the upstream translations",
     "implementation": "tests/smoke.sh",
     "command": "make integration",
-    "environment": "isolated Docker",
-    "architecture": "amd64",
+    "environment": "isolated Docker and GitHub-hosted CI",
+    "architecture": "amd64, arm64",
     "status": "passed",
     "evidence": "docs/verification.md",
-    "known_limitation": "Native amd64 CLI checks of the packaged gettext catalogs."
+    "known_limitation": "Hosted native amd64 and arm64 CLI checks of the packaged gettext catalogs."
   },
   {
     "id": "PKG-15",
@@ -204,11 +204,11 @@
     "expected_result": "the public port is preserved, HTTP forwarding headers cannot enable Secure cookies, and Chromium logs in through TLS with a Secure and HttpOnly cookie",
     "implementation": "tests/compose.caddy.yaml, tests/smoke.sh and tests/browser.cjs",
     "command": "make integration",
-    "environment": "isolated Docker",
-    "architecture": "amd64",
+    "environment": "isolated Docker and GitHub-hosted CI",
+    "architecture": "amd64, arm64",
     "status": "passed",
     "evidence": "docs/verification.md",
-    "known_limitation": "Native amd64, Caddy 2.11.9, local test CA. The host-installed proxy and public certificate provisioning require deployment-specific validation."
+    "known_limitation": "Hosted native amd64 and arm64 passed the Caddy HTTPS probe. The Chromium cookie and sign-in assertions ran on local amd64. Public certificate provisioning requires deployment-specific checks."
   },
   {
     "id": "PKG-16",
@@ -260,10 +260,10 @@
     "expected_result": "Composer exits nonzero for unresolved advisories",
     "implementation": "scripts/audit.sh and .github/workflows/validate.yaml",
     "command": "UPSTREAM_REPO=../sysPass ./scripts/audit.sh",
-    "environment": "isolated Docker",
-    "architecture": "amd64",
+    "environment": "isolated Docker and GitHub-hosted CI",
+    "architecture": "amd64, arm64",
     "status": "failed",
     "evidence": "docs/verification.md",
-    "known_limitation": "Gate exit 1 with eight PHPMailer advisories and one Symfony YAML advisory. Composer also reported three abandoned packages."
+    "known_limitation": "Both hosted audits failed with eight PHPMailer advisories and one Symfony YAML advisory."
   }
 ]

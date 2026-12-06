@@ -47,9 +47,9 @@
       "ci_target": "native"
     },
     "linux_arm64": {
-      "build": "blocked",
-      "runtime": "blocked",
-      "execution_type": null,
+      "build": "passed",
+      "runtime": "passed",
+      "execution_type": "native",
       "ci_target": "native"
     }
   },
@@ -107,7 +107,7 @@
     "documentation_links": "passed",
     "documentation_commands": "partial",
     "git_diff_check": "passed",
-    "remote_ci": "not_run",
+    "remote_ci": "failed",
     "browser_sign_in_after_restore": "passed",
     "browser_credential_view": "failed",
     "oci_attestations": "not_run",
@@ -123,7 +123,39 @@
     "totp_sign_in": "passed",
     "recovery_code_sign_in": "passed",
     "recovery_code_reuse_rejected": "passed",
-    "backup_restore_of_existing_factors": "not_run"
+    "backup_restore_of_existing_factors": "not_run",
+    "github_hosted_run": {
+      "url": "https://github.com/nuxsmin/docker-syspass/actions/runs/47661910682",
+      "head_revision": "fa4d7d6613821c10dd22fbc606e8b0140466b30a",
+      "trigger": "pull_request",
+      "static": "passed",
+      "platform_results": {
+        "linux_amd64": {
+          "runner": "ubuntu-24.04",
+          "execution_type": "native",
+          "build": "passed",
+          "integration": "passed",
+          "trivy": "failed",
+          "high_or_critical": 62,
+          "secret_matches": 0,
+          "composer_audit": "failed",
+          "composer_advisories": 9
+        },
+        "linux_arm64": {
+          "runner": "ubuntu-24.04-arm",
+          "execution_type": "native",
+          "build": "passed",
+          "integration": "passed",
+          "trivy": "failed",
+          "high_or_critical": 62,
+          "secret_matches": 0,
+          "composer_audit": "failed",
+          "composer_advisories": 9
+        }
+      },
+      "candidate_export": "not_run",
+      "optional_browser_authentication": "not_run"
+    }
   },
   "security": {
     "vulnerability_scan": "failed",
@@ -311,10 +343,9 @@
     "docs/image-scan.json"
   ],
   "blockers": [
-    "No local native arm64 worker or emulation configured.",
-    "The Trixie image vulnerability gate returned exit code 1.",
-    "GitHub-hosted validation and legacy migration remain unverified.",
-    "The locked production Composer audit returned exit code 1 with eight PHPMailer advisories and one Symfony YAML advisory."
+    "The Trixie image vulnerability gate failed on both hosted architectures with 62 HIGH or CRITICAL findings per image.",
+    "The locked production Composer audit failed on both hosted architectures with eight PHPMailer advisories and one Symfony YAML advisory.",
+    "Legacy migration and manual OCI candidate export remain unverified."
   ],
   "risks": [
     "The PHP base is digest-pinned. Build-stage image tags and Debian package resolution are mutable.",
@@ -325,11 +356,10 @@
   ],
   "required_human_approvals": [
     "Isolated Docker build, integration and test-created volume cleanup authorized and exercised.",
-    "Local modernization commit authorized. Remote dispatch, production migration, overwrite restore, publication, tagging and pushing are outside this authorization."
+    "Local commits, feature branch pushes and draft PR creation and updates authorized. Obtain separate authorization for remote dispatch, production migration, overwrite restore, publication and tagging."
   ],
   "recommended_follow_up": [
     "Track Debian fixes and obtain a reviewed upstream revision with patched Symfony YAML and PHPMailer. Repeat both security gates after repinning.",
-    "Validate arm64 on a native runner.",
     "Verify restoration of an enrollment and recovery codes created before backup.",
     "Rehearse legacy database and application transitions independently."
   ],
@@ -338,6 +368,6 @@
     "images_published": false,
     "git_tags_created": false,
     "commits_created": true,
-    "remote_changes_performed": false
+    "remote_changes_performed": true
   }
 }
