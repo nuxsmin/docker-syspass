@@ -22,6 +22,6 @@ The Compose project defaults to `docker-syspass`. If you override it, use the sa
 
 Protect production traffic with TLS and restrict installer access to the operator. Plan credentials, backups and recovery before exposing the service. Existing 3.2 deployments require staged migration with backups and compatible database tooling. [Deployment](docs/deployment.md) · [Operations and migration](docs/operations.md)
 
-The historical images are in Docker Hub under [syspass/syspass](https://hub.docker.com/r/syspass/syspass). Build the candidate locally. [Release policy](docs/agents/release-management.md)
+The historical images are in Docker Hub under [syspass/syspass](https://hub.docker.com/r/syspass/syspass). Maintainers can publish a candidate that passes validation using the [manual release workflow](docs/agents/release-management.md#publish-to-docker-hub).
 
 [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [GPL-3.0 license](LICENSE)

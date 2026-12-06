@@ -160,7 +160,7 @@
     "scenario": "build, test and export native images by architecture",
     "preconditions": "authorized dispatch and native runners",
     "expected_result": "SBOM/provenance OCI archive for same tested image",
-    "implementation": ".github/workflows/validate.yaml",
+    "implementation": ".github/workflows/validate.yaml and .github/workflows/package.yaml",
     "command": "GitHub Actions workflow_dispatch candidate=true",
     "environment": "isolated Docker",
     "architecture": "amd64, arm64",
@@ -265,5 +265,19 @@
     "status": "failed",
     "evidence": "docs/verification.md",
     "known_limitation": "Both hosted audits failed with eight PHPMailer advisories and one Symfony YAML advisory."
+  },
+  {
+    "id": "PKG-20",
+    "capability": "Docker Hub publication",
+    "scenario": "promote the validated native candidate archives through the protected environment",
+    "preconditions": "passing candidate checks, approved dispatch and configured Docker Hub environment",
+    "expected_result": "the planned tag resolves to one OCI index with both tested platform manifests and their attestations",
+    "implementation": ".github/workflows/publish.yaml and scripts/assemble-release.sh",
+    "command": "GitHub Actions Publish to Docker Hub workflow_dispatch on main",
+    "environment": "GitHub-hosted CI and Docker Hub",
+    "architecture": "amd64, arm64",
+    "status": "not_run",
+    "evidence": "docs/verification.md",
+    "known_limitation": "Local synthetic archives exercised assembly and rejection paths without Docker. A mock registry exercised stable-tag conflicts, retries and digest verification. Hosted reruns, queueing and publication require an authorized workflow run."
   }
 ]
