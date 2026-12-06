@@ -57,7 +57,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: ./scripts/audit.sh
       - name: Retain candidate scan evidence
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: ${{ !cancelled() && steps.build_candidate.outcome == 'success' }}
         with:
           name: syspass-linux-${{ inputs.arch }}-scan-attempt-${{ github.run_attempt }}
@@ -67,7 +67,7 @@ jobs:
             ${{ runner.temp }}/candidate/syspass.tar.sha256
           if-no-files-found: error
       - id: upload_candidate
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: inputs.candidate && github.ref == 'refs/heads/main'
         with:
           name: syspass-linux-${{ inputs.arch }}-attempt-${{ github.run_attempt }}
