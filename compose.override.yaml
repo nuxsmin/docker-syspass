@@ -1,0 +1,38 @@
+services:
+  app:
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [frontend, database]
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: syspass
+      MARIADB_USER: syspass
+      MARIADB_PASSWORD_FILE: /run/secrets/db_password
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      MARIADB_ROOT_HOST: localhost
+    secrets: [db_password, db_root_password]
+    volumes:
+      - db:/var/lib/mysql
+    networks: [database]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 15s
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  db:
+
+secrets:
+  db_password:
+    file: ${DB_PASSWORD_FILE:-./secrets/db-password}
+  db_root_password:
+    file: ${DB_ROOT_PASSWORD_FILE:-./secrets/db-root-password}

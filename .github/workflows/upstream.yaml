@@ -1,0 +1,25 @@
+name: Upstream revision watch
+on:
+  schedule:
+    - cron: '21 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compare pin with upstream main
+        run: |
+          source upstream.env
+          remote=$(git ls-remote --exit-code https://github.com/nuxsmin/sysPass.git refs/heads/main)
+          read -r revision _ <<< "$remote"
+          printf 'Pinned: %s\nUpstream main: %s\n' "$UPSTREAM_REVISION" "$revision"
+          if [[ "$revision" != "$UPSTREAM_REVISION" ]]; then
+            echo '::warning::Upstream moved. Review the compatibility contract before changing the pin.'
+          fi

@@ -1,0 +1,17 @@
+services:
+  app:
+    environment:
+      SYSPASS_HTTPS_ONLY: "1"
+  proxy:
+    image: caddy:2.11.9
+    ports:
+      - "127.0.0.1::443"
+    volumes:
+      - type: bind
+        source: ${PACKAGING_CADDY_CONFIG:?Set PACKAGING_CADDY_CONFIG to the test Caddyfile}
+        target: /etc/caddy/Caddyfile
+        read_only: true
+    tmpfs:
+      - /data
+      - /config
+    networks: [frontend]

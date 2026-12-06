@@ -1,0 +1,88 @@
+name: Packaging validation
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Export a scanned OCI candidate with attestations
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck yamllint
+          yamllint -d '{extends: default, rules: {document-start: disable, line-length: disable, truthy: disable}}' compose*.yaml tests/compose.caddy.yaml .github/workflows/*.yaml
+          docker run --rm -i hadolint/hadolint:v2.14.0 hadolint --ignore DL3008 - < Dockerfile
+          make lint
+
+  packaging:
+    needs: static
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Create isolated build worker
+        run: docker buildx create --use --driver docker-container
+      - id: build_local
+        if: github.event_name != 'workflow_dispatch' || inputs.candidate != true || github.ref != 'refs/heads/master'
+        run: make build
+      - name: Build and load candidate for testing
+        id: build_candidate
+        if: github.event_name == 'workflow_dispatch' && inputs.candidate && github.ref == 'refs/heads/master'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+          mkdir -p "$RUNNER_TEMP/candidate"
+          archive="$RUNNER_TEMP/candidate/syspass.tar"
+          OCI_OUTPUT="$archive" ./scripts/build.sh
+          skopeo copy --override-os linux --override-arch ${{ matrix.arch }} \
+            "oci-archive:$archive" docker-daemon:syspass-local:dev
+          (cd "$RUNNER_TEMP/candidate" && sha256sum syspass.tar > syspass.tar.sha256)
+      - run: make integration
+      - name: Scan runtime image
+        if: ${{ !cancelled() && (steps.build_local.outcome == 'success' || steps.build_candidate.outcome == 'success') }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/candidate"
+          ./scripts/scan-image.sh syspass-local:dev "$RUNNER_TEMP/candidate/image-scan.json"
+      - name: Audit locked production dependencies
+        if: ${{ !cancelled() }}
+        run: ./scripts/audit.sh
+      - name: Retain candidate scan evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() && steps.build_candidate.outcome == 'success' }}
+        with:
+          name: syspass-linux-${{ matrix.arch }}-scan
+          path: |
+            ${{ runner.temp }}/candidate/image-scan.json
+            ${{ runner.temp }}/candidate/syspass.tar.sha256
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event_name == 'workflow_dispatch' && inputs.candidate && github.ref == 'refs/heads/master'
+        with:
+          name: syspass-linux-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/candidate/syspass.tar
+            ${{ runner.temp }}/candidate/syspass.tar.sha256
+            ${{ runner.temp }}/candidate/image-scan.json
+          if-no-files-found: error

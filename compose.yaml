@@ -1,0 +1,28 @@
+name: docker-syspass
+
+services:
+  app:
+    image: ${SYSPASS_IMAGE:-syspass-local:dev}
+    restart: unless-stopped
+    ports:
+      - "${SYSPASS_BIND:-127.0.0.1}:${SYSPASS_PORT:-8080}:8080"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      SYSPASS_HTTPS_ONLY: "${SYSPASS_HTTPS_ONLY:-0}"
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,uid=33,gid=33,mode=0700,size=64m
+      - /opt/syspass/app/cache:rw,nosuid,nodev,noexec,uid=33,gid=33,mode=0700,size=64m
+      - /opt/syspass/app/temp:rw,nosuid,nodev,noexec,uid=33,gid=33,mode=0700,size=64m
+    volumes:
+      - config:/opt/syspass/app/config
+      - backup:/opt/syspass/app/backup
+    networks: [frontend]
+
+networks:
+  frontend:
+
+volumes:
+  config:
+  backup:
